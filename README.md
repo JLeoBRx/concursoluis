@@ -6,6 +6,7 @@ Site simples (HTML/CSS/JS, sem build) para acompanhar os estudos de **Agente Adm
 - **Conteúdo**: matérias e tópicos do edital (PDF unificado), com etiquetas COMUM / CÂMARA / CONTADOR.
 - **Calendário**: mostra em quais dias algo foi marcado e as datas das provas (20/12/2026 e 10/01/2027).
 - **Vídeo-aulas**: os 3 primeiros blocos têm opções de vídeo do YouTube (iframe). Ficam em `videos.js`; para incluir mais, basta acrescentar o código do vídeo. Precisam de internet.
+- **Questões de prova**: os 3 primeiros blocos têm uma questão real (texto copiado do caderno oficial) e o vídeo que a resolve. Ficam em `questoes.js`. O gabarito não é exibido.
 - Progresso salvo no próprio aparelho (`localStorage`), com exportar/importar backup.
 - **PWA**: instalável e funciona offline (`manifest.webmanifest` + `sw.js`).
 

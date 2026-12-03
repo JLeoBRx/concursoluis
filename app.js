@@ -193,7 +193,32 @@ function blocoHTML(b) {
     <div class="mini"><i style="width:${pct(n, t)}%"></i></div>
     <ul class="itens">${b.itens.map(i => itemHTML(i.id, esc(i.texto))).join('')}</ul>
     ${VIDEOS[b.id] ? `<div class="videos" data-videos="${b.id}">${videosHTML(b.id)}</div>` : ''}
+    ${QUESTOES[b.id] ? `<div class="videos questao" data-questao="${b.id}">${questaoHTML(b.id)}</div>` : ''}
   </details>`;
+}
+
+/* ---- Questão de prova + resolução em vídeo ---- */
+const questaoVideoAberto = {}; // bloco -> true/false
+const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); // **negrito** do original
+function questaoHTML(bid) {
+  const q = QUESTOES[bid], v = q.video, aberto = !!questaoVideoAberto[bid];
+  const player = !aberto ? '' : navigator.onLine === false
+    ? `<p class="muted small-t vmsg">Sem internet agora. Os vídeos precisam de conexão.</p>`
+    : `<div class="ratio"><iframe src="https://www.youtube-nocookie.com/embed/${v.id}?rel=0" title="${esc(v.titulo)}" loading="lazy"
+         allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`;
+  return `<h3 class="videos-h">Questão para praticar · ${esc(q.tema)}</h3>
+    <p class="qfonte">Questão ${q.numero} · ${esc(q.fonte)}</p>
+    <details class="qtexto"><summary>${esc(q.texto.titulo)} (toque para ler)</summary>
+      <div class="qtxt">${q.texto.paragrafos.map(p => `<p>${esc(p)}</p>`).join('')}<p class="qcred">${esc(q.texto.fonte)}</p></div></details>
+    <p class="qenun">${fmt(q.enunciado)}</p>
+    <ol class="qalt">${q.alternativas.map((a, i) => `<li><span class="qlet">${'ABCDE'[i]}</span><span>${fmt(a)}</span></li>`).join('')}</ol>
+    <div class="vop ${aberto ? 'on' : ''}">
+      <button class="vbtn" data-qvideo="${bid}" aria-expanded="${aberto}">
+        <span class="vnum">Vídeo</span>
+        <span class="vinfo"><b>Ver a resolução desta questão</b><small>${esc(v.canal)} · ${esc(v.titulo)}</small></span>${chev}
+      </button>${player}
+      ${aberto ? `<a class="vlink" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">Abrir no YouTube ↗</a>` : ''}
+    </div>`;
 }
 
 /* ---- Vídeo-aulas (iframe só é criado quando a pessoa toca na opção) ---- */
@@ -303,6 +328,15 @@ view.addEventListener('toggle', e => {
 
 view.addEventListener('click', e => {
   const t = e.target;
+  const qv = t.closest('[data-qvideo]');
+  if (qv) {
+    const bid = qv.dataset.qvideo;
+    questaoVideoAberto[bid] = !questaoVideoAberto[bid];
+    const cont = qv.closest('.questao'), txt = cont.querySelector('.qtexto')?.open;
+    cont.innerHTML = questaoHTML(bid);
+    if (txt) cont.querySelector('.qtexto').open = true; // mantém o texto-base aberto
+    return;
+  }
   const vb = t.closest('[data-video]');
   if (vb) {
     const bid = vb.dataset.video, op = Number(vb.dataset.op);
