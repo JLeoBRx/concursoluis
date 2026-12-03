@@ -144,3 +144,21 @@ details[open]>summary .chev{transform:rotate(180deg)}
 .tabs svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs a.on{color:var(--accent);font-weight:600}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* vídeo-aulas */
+.videos{padding:4px 14px 14px;border-top:1px solid var(--line)}
+.videos-h{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 8px}
+.vop{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
+.vop.on{border-color:var(--accent)}
+.vbtn{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:none;border:0;padding:10px 12px}
+.vnum{flex:none;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.78rem;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.vop.on .vnum{background:var(--accent);color:#fff}
+.vinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.vinfo b{font-weight:600;font-size:.92rem;line-height:1.3}
+.vinfo small{color:var(--muted);font-size:.78rem}
+.vbtn .chev{width:18px;height:18px;flex:none;stroke:var(--muted);fill:none;stroke-width:2;transition:transform .2s}
+.vbtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.ratio{position:relative;aspect-ratio:16/9;background:#000}
+.ratio iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vlink{display:block;padding:8px 12px;font-size:.85rem}
+.vmsg{padding:0 12px 10px;margin:0}

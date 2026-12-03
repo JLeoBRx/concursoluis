@@ -1,8 +1,8 @@
 // Service worker: guarda o app inteiro para funcionar offline.
 // Ao alterar qualquer arquivo do site, aumente a versão abaixo.
-const VERSAO = 'estudos-v3';
+const VERSAO = 'estudos-v4';
 const ARQUIVOS = [
-  './', 'index.html', 'styles.css', 'app.js', 'data.js', 'ligacoes.js', 'manifest.webmanifest',
+  './', 'index.html', 'styles.css', 'app.js', 'data.js', 'ligacoes.js', 'videos.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'
 ];
@@ -22,6 +22,7 @@ self.addEventListener('activate', e => {
 // Cache primeiro; se não houver, rede (e guarda para a próxima vez).
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).origin !== location.origin) return; // vídeos do YouTube etc. vão direto à rede
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(hit => hit ||
       fetch(e.request).then(res => {

@@ -5,6 +5,7 @@ Site simples (HTML/CSS/JS, sem build) para acompanhar os estudos de **Agente Adm
 - **Roteiro**: blocos de estudo do cronograma, em ordem sugerida e **sem datas**. Cada tópico pode ser marcado.
 - **Conteúdo**: matérias e tópicos do edital (PDF unificado), com etiquetas COMUM / CÂMARA / CONTADOR.
 - **Calendário**: mostra em quais dias algo foi marcado e as datas das provas (20/12/2026 e 10/01/2027).
+- **Vídeo-aulas**: os 3 primeiros blocos têm 3 opções de vídeo do YouTube (iframe). Ficam em `videos.js`; para incluir mais, basta acrescentar o código do vídeo. Precisam de internet.
 - Progresso salvo no próprio aparelho (`localStorage`), com exportar/importar backup.
 - **PWA**: instalável e funciona offline (`manifest.webmanifest` + `sw.js`).
 

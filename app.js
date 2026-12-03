@@ -56,7 +56,27 @@ function marcar(ids, valor) {
   const hoje = hojeISO();
   ids = [...new Set(ids.flatMap(id => TOPICO_ITENS[id] ? itensDoTopico(id) : [id]))];
   ids.forEach(id => { if (valor) { if (!S.done[id]) S.done[id] = hoje; } else delete S.done[id]; });
-  salvar(); render();
+  salvar();
+  const r = rotaAtual();
+  if (r === 'roteiro' || r === 'conteudo') { // atualiza só o que mudou, para não reiniciar um vídeo em andamento
+    const novo = document.createElement('div'); novo.innerHTML = TELAS[r]();
+    morph(view, novo);
+  } else render();
+}
+
+function morph(a, b) { // sincroniza o DOM atual (a) com o novo (b), sem tocar em .videos nem no estado "open"
+  const ac = [...a.childNodes], bc = [...b.childNodes];
+  if (ac.length !== bc.length) { a.replaceChildren(...bc); return; }
+  ac.forEach((x, i) => {
+    const y = bc[i];
+    if (x.nodeName !== y.nodeName) { x.replaceWith(y); return; }
+    if (x.nodeType === 3) { if (x.data !== y.data) x.data = y.data; return; }
+    if (x.nodeType !== 1 || x.classList.contains('videos')) return;
+    [...x.attributes].forEach(at => { if (at.name !== 'open' && !y.hasAttribute(at.name)) x.removeAttribute(at.name); });
+    [...y.attributes].forEach(at => { if (at.name !== 'open' && x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value); });
+    if (x.type === 'checkbox') x.checked = y.checked;
+    morph(x, y);
+  });
 }
 
 /* ============ Componentes ============ */
@@ -172,7 +192,28 @@ function blocoHTML(b) {
     </summary>
     <div class="mini"><i style="width:${pct(n, t)}%"></i></div>
     <ul class="itens">${b.itens.map(i => itemHTML(i.id, esc(i.texto))).join('')}</ul>
+    ${VIDEOS[b.id] ? `<div class="videos" data-videos="${b.id}">${videosHTML(b.id)}</div>` : ''}
   </details>`;
+}
+
+/* ---- Vídeo-aulas (iframe só é criado quando a pessoa toca na opção) ---- */
+const videoSel = {}; // bloco -> índice da opção aberta
+function videosHTML(bid) {
+  const lista = VIDEOS[bid], sel = videoSel[bid];
+  return `<h3 class="videos-h">Vídeo-aulas sobre este tema</h3>` + lista.map((v, i) => {
+    const aberto = sel === i;
+    const player = !aberto ? '' : navigator.onLine === false
+      ? `<p class="muted small-t vmsg">Sem internet agora. Os vídeos precisam de conexão: o roteiro e as marcações continuam funcionando offline.</p>`
+      : `<div class="ratio"><iframe src="https://www.youtube-nocookie.com/embed/${v.id}?rel=0" title="${esc(v.titulo)}" loading="lazy"
+           allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`;
+    return `<div class="vop ${aberto ? 'on' : ''}">
+      <button class="vbtn" data-video="${bid}" data-op="${i}" aria-expanded="${aberto}">
+        <span class="vnum">Opção ${i + 1}</span>
+        <span class="vinfo"><b>${esc(v.titulo)}</b><small>${esc(v.canal)} · ${esc(v.cobre)}</small></span>${chev}
+      </button>${player}
+      ${aberto ? `<a class="vlink" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">Abrir no YouTube ↗</a>` : ''}
+    </div>`;
+  }).join('');
 }
 
 function itemHTML(id, conteudo) {
@@ -262,6 +303,12 @@ view.addEventListener('toggle', e => {
 
 view.addEventListener('click', e => {
   const t = e.target;
+  const vb = t.closest('[data-video]');
+  if (vb) {
+    const bid = vb.dataset.video, op = Number(vb.dataset.op);
+    if (videoSel[bid] === op) delete videoSel[bid]; else videoSel[bid] = op;
+    vb.closest('.videos').innerHTML = videosHTML(bid); return;
+  }
   if (t.matches('[data-bloco]')) { // não abre/fecha o bloco ao marcar
     e.stopPropagation();
     const b = ROTEIRO.find(x => x.id === t.dataset.bloco);
