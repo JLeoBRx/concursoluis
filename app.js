@@ -27,16 +27,34 @@ const INDICE = {}; // id -> { texto, contexto }
 ROTEIRO.forEach(b => b.itens.forEach((t, i) => { b.itens[i] = { id: `${b.id}.${i + 1}`, texto: t }; INDICE[`${b.id}.${i + 1}`] = { texto: t, contexto: `Roteiro · ${b.materia}` }; }));
 CONTEUDO.forEach(m => m.topicos.forEach(t => { INDICE[t.id] = { texto: t.texto, contexto: `Conteúdo · ${m.nome}` }; }));
 
+/* Ligações roteiro <-> edital: tópico ligado = estudado quando todos os itens ligados (de uma mesma etapa) estão marcados */
+const ETAPA_DO_BLOCO = Object.fromEntries(ROTEIRO.map(b => [b.id, b.etapa]));
+const TOPICO_ITENS = {}; // topico -> { etapa: [itens] }
+Object.entries(LIGACOES).forEach(([top, itens]) => {
+  if (!INDICE[top]) console.warn('Tópico inexistente em LIGACOES:', top);
+  itens.forEach(it => {
+    if (!INDICE[it]) { console.warn('Item inexistente em LIGACOES:', it); return; }
+    const g = (TOPICO_ITENS[top] = TOPICO_ITENS[top] || {});
+    (g[ETAPA_DO_BLOCO[it.split('.')[0]]] = g[ETAPA_DO_BLOCO[it.split('.')[0]]] || []).push(it);
+  });
+});
+const itensDoTopico = top => [...new Set(Object.values(TOPICO_ITENS[top]).flat())];
+const isDone = id => TOPICO_ITENS[id] ? Object.values(TOPICO_ITENS[id]).some(g => g.every(i => S.done[i])) : !!S.done[id];
+
+// Backup/versão antiga: tópico ligado marcado direto -> passa a valer nos itens do roteiro
+Object.keys(S.done).forEach(id => { if (TOPICO_ITENS[id]) { itensDoTopico(id).forEach(i => { S.done[i] = S.done[i] || S.done[id]; }); delete S.done[id]; } });
+
 const blocosVisiveis = () => ROTEIRO.filter(b => S.track === 'all' || b.etapa === S.track);
 const tagVisivel = tag => S.track === 'all' || tag === 'COMUM' || (S.track === 'agente' && tag === 'CÂMARA') || (S.track === 'contador' && tag === 'CONTADOR');
 const topicosVisiveis = m => m.topicos.filter(t => tagVisivel(t.tag));
-const feitos = ids => ids.filter(id => S.done[id]).length;
+const feitos = ids => ids.filter(isDone).length;
 const blocoIds = b => b.itens.map(i => i.id);
 const blocoCompleto = b => feitos(blocoIds(b)) === b.itens.length;
 
 /* ============ Ações ============ */
 function marcar(ids, valor) {
   const hoje = hojeISO();
+  ids = [...new Set(ids.flatMap(id => TOPICO_ITENS[id] ? itensDoTopico(id) : [id]))];
   ids.forEach(id => { if (valor) { if (!S.done[id]) S.done[id] = hoje; } else delete S.done[id]; });
   salvar(); render();
 }
@@ -99,7 +117,7 @@ function telaInicio() {
       <span class="lbl">Próximo passo</span>
       ${proximo ? `<span class="nm">${esc(proximo.materia)}</span>
         <span class="muted small-t">${ETAPAS[proximo.etapa].titulo} · ${feitos(blocoIds(proximo))}/${proximo.itens.length} tópicos</span>
-        <ul>${proximo.itens.filter(i => !S.done[i.id]).slice(0, 4).map(i => `<li>${esc(i.texto)}</li>`).join('')}</ul>
+        <ul>${proximo.itens.filter(i => !isDone(i.id)).slice(0, 4).map(i => `<li>${esc(i.texto)}</li>`).join('')}</ul>
         <div><a class="btn primary" href="#roteiro" data-abrir="${proximo.id}">Abrir no roteiro</a></div>`
         : `<span class="nm">Roteiro concluído 🎉</span><span class="muted">Use o tempo restante para revisar e fazer questões.</span>`}
     </div>
@@ -139,7 +157,7 @@ function telaRoteiro() {
       ${bl.map(blocoHTML).join('')}
       <div class="prova"><span style="font-size:1.4rem">🎯</span><div><b>Prova — ${fmtBR(PROVA_ISO[k])}</b><span class="muted small-t">${esc(prova.texto)}</span></div></div>`;
   }).join('');
-  return `<div class="hint">Os blocos estão em ordem sugerida, mas <b>sem datas</b>: estude no seu ritmo. Toque no bloco para ver os tópicos e marque o que já viu.</div>${html}`;
+  return `<div class="hint">Os blocos estão em ordem sugerida, mas <b>sem datas</b>: estude no seu ritmo. Toque no bloco para ver os tópicos e marque o que já viu. O que você marca aqui também aparece como estudado na aba <b>Conteúdo</b>, e vice-versa.</div>${html}`;
 }
 
 function blocoHTML(b) {
@@ -158,7 +176,7 @@ function blocoHTML(b) {
 }
 
 function itemHTML(id, conteudo) {
-  const on = !!S.done[id];
+  const on = isDone(id);
   return `<li class="${on ? 'on' : ''}"><input type="checkbox" class="chk" id="c-${id}" data-item="${id}" ${on ? 'checked' : ''}><label for="c-${id}">${conteudo}</label></li>`;
 }
 

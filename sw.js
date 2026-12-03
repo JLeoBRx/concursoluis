@@ -1,8 +1,8 @@
 // Service worker: guarda o app inteiro para funcionar offline.
 // Ao alterar qualquer arquivo do site, aumente a versão abaixo.
-const VERSAO = 'estudos-v2';
+const VERSAO = 'estudos-v3';
 const ARQUIVOS = [
-  './', 'index.html', 'styles.css', 'app.js', 'data.js', 'manifest.webmanifest',
+  './', 'index.html', 'styles.css', 'app.js', 'data.js', 'ligacoes.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'
 ];
